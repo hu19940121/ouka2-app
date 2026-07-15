@@ -1,19 +1,28 @@
-# v0.2.1 - 暗色主题
+# v0.2.2 - 体验与可靠性升级
+
+本版本聚焦日常使用体验：结构整理、安装更安全、自定义电台更稳妥，并补充交互动画与列表播放控制。
 
 ## 新增
 
-- 新增暗色主题，覆盖主界面、顶部工具栏、侧边栏、电台表格、安装队列、底部播放器、日志面板和常用弹窗。
-- 顶部工具栏新增主题切换按钮，使用月亮 / 太阳图标快速切换浅色与暗色主题。
-- 主题偏好会保存到本机，下次打开应用时自动沿用上次选择。
+- **启动时自动开服务器**（设置项，默认开启）：打开应用即可播放，少一步手动启动。
+- **自定义电台保存前探测**：流地址须为 `http://` / `https://`，保存前用 FFmpeg 探测可达性，失败直接提示。
+- **安装前备份游戏配置**：写入欧卡2 `live_streams.sii` 前自动备份为 `live_streams.sii.bak`。
+- **端口不一致提示**：本地服务器端口与已安装配置不一致时，提示重新安装选中电台。
+- **列表播放 / 暂停**：当前播放电台在操作列显示暂停键，点击可暂停；暂停后可继续播放。
+- **界面动效**：启动分区入场、弹窗与 Toast 过渡、播放条滑入、安装队列列表动画等，整体更顺滑。
 
 ## 改进
 
-- 统一前端自定义样式与 Naive UI 主题变量，减少浅色 / 暗色模式之间的视觉割裂。
-- 设置弹窗仍保留暗色主题开关，方便从偏好管理入口统一查看当前配置。
+- 拆分主界面（侧栏、顶栏、表格、设置 / 关于 / 自定义电台弹窗等），降低维护成本。
+- 清理未使用组件与依赖（如 `vue-router`、`rusqlite`、废弃组件）。
+- 设置页集中管理：暗色主题、自动开服务器、调试模式。
+- 默认窗口尺寸调整为 1440×880，更适合宽屏布局。
 
 ## 下载
 
 | 平台 | 下载 |
 | --- | --- |
-| Windows x64 | [ETS2-CN-Radio_0.2.1_x64-setup.exe](https://github.com/hu19940121/ouka2-app/releases/download/v0.2.1/ETS2-CN-Radio_0.2.1_x64-setup.exe) |
-| macOS Apple Silicon | [ETS2-CN-Radio_0.2.1_aarch64.dmg](https://github.com/hu19940121/ouka2-app/releases/download/v0.2.1/ETS2-CN-Radio_0.2.1_aarch64.dmg) |
+| Windows x64 | [ETS2-CN-Radio_0.2.2_x64-setup.exe](https://github.com/hu19940121/ouka2-app/releases/download/v0.2.2/ETS2-CN-Radio_0.2.2_x64-setup.exe) |
+| macOS Apple Silicon | [ETS2-CN-Radio_0.2.2_aarch64.dmg](https://github.com/hu19940121/ouka2-app/releases/download/v0.2.2/ETS2-CN-Radio_0.2.2_aarch64.dmg) |
+
+> 上传安装包后，请确认上述链接中的文件名与 Release Assets 一致。

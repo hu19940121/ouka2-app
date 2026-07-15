@@ -37,11 +37,11 @@
 
 **Windows**
 
-- `ETS2-CN-Radio_0.2.0_x64-setup.exe`：NSIS 安装包，带卸载程序
+- `ETS2-CN-Radio_0.2.2_x64-setup.exe`：NSIS 安装包，带卸载程序
 
 **macOS (Apple Silicon)**
 
-- `ETS2-CN-Radio_0.2.0_aarch64.dmg`：Apple Silicon 安装包
+- `ETS2-CN-Radio_0.2.2_aarch64.dmg`：Apple Silicon 安装包
 
 > macOS 首次打开时，如果系统提示应用未经验证，请右键点击应用，选择“打开”，再在弹窗中确认打开。
 
