@@ -149,116 +149,121 @@ const handleClose = () => {
 </script>
 
 <template>
-  <div v-if="station" :class="['player', { 'player-collapsed': collapsed }]">
-    <audio
-      ref="audioRef"
-      preload="none"
-      @play="handlePlay"
-      @pause="handlePause"
-      @error="handleError"
-      @loadedmetadata="handleLoadedMetadata"
-      @timeupdate="handleTimeUpdate"
-    />
-
-    <div class="player-info">
-      <div class="station-cover">
-        <img v-if="station.image" :src="station.image" :alt="station.name" />
-        <span v-else>{{ stationInitials }}</span>
-      </div>
-      <div class="player-text">
-        <div class="player-title-line">
-          <span class="player-name">{{ station.name }}</span>
-          <span class="live-badge">正在播放</span>
-        </div>
-        <div class="player-meta">
-          <span>{{ station.province }}</span>
-          <span>·</span>
-          <span>国语</span>
-          <span class="signal-mini"><i></i><i></i><i></i></span>
-          <span>良好</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="player-center">
-      <div class="transport-controls">
-        <button
-          class="transport-button"
-          type="button"
-          title="上一个"
-          :disabled="!canNavigate"
-          @click="emit('previous')"
-        >
-          <SkipBack :size="22" :fill="'currentColor'" />
-        </button>
-        <button class="play-button" type="button" @click="togglePlay">
-          <span v-if="isLoading" class="small-spinner"></span>
-          <Pause v-else-if="isPlaying" :size="30" :fill="'currentColor'" />
-          <Play v-else :size="28" :fill="'currentColor'" />
-        </button>
-        <button
-          class="transport-button"
-          type="button"
-          title="下一个"
-          :disabled="!canNavigate"
-          @click="emit('next')"
-        >
-          <SkipForward :size="22" :fill="'currentColor'" />
-        </button>
-      </div>
-
-      <div class="progress-row">
-        <span>{{ elapsedText }}</span>
-        <div class="progress-track">
-          <span class="progress-fill" :style="{ width: `${progressValue}%` }"></span>
-          <span class="progress-thumb" :style="{ left: `${progressValue}%` }"></span>
-        </div>
-        <span>{{ durationText }}</span>
-      </div>
-
-      <div v-if="error" class="error-message">{{ error }}</div>
-    </div>
-
-    <div class="player-actions">
-      <Volume2 :size="20" />
-      <input
-        type="range"
-        v-model.number="volume"
-        min="0"
-        max="100"
-        class="volume-slider"
-        :style="volumeTrackStyle"
-        @input="handleVolumeChange"
+  <Transition name="player-slide">
+    <div
+      v-if="station"
+      :class="['player', { 'player-collapsed': collapsed, 'is-playing': isPlaying }]"
+    >
+      <audio
+        ref="audioRef"
+        preload="none"
+        @play="handlePlay"
+        @pause="handlePause"
+        @error="handleError"
+        @loadedmetadata="handleLoadedMetadata"
+        @timeupdate="handleTimeUpdate"
       />
-      <span class="volume-value">{{ volume }}%</span>
-      <button
-        class="plain-button"
-        type="button"
-        :title="collapsed ? '展开' : '收起'"
-        @click="emit('toggle-collapse')"
-      >
-        <ChevronDown v-if="collapsed" :size="22" />
-        <ChevronUp v-else :size="22" />
-      </button>
-      <button class="plain-button" type="button" title="关闭" @click="handleClose">
-        <X :size="20" />
-      </button>
-    </div>
 
-    <div class="mini-player-actions">
-      <button class="mini-play-button" type="button" @click="togglePlay">
-        <span v-if="isLoading" class="small-spinner"></span>
-        <Pause v-else-if="isPlaying" :size="20" :fill="'currentColor'" />
-        <Play v-else :size="19" :fill="'currentColor'" />
-      </button>
-      <button class="plain-button" type="button" title="展开" @click="emit('toggle-collapse')">
-        <ChevronDown :size="21" />
-      </button>
-      <button class="plain-button" type="button" title="关闭" @click="handleClose">
-        <X :size="19" />
-      </button>
+      <div class="player-info">
+        <div class="station-cover">
+          <img v-if="station.image" :src="station.image" :alt="station.name" />
+          <span v-else>{{ stationInitials }}</span>
+        </div>
+        <div class="player-text">
+          <div class="player-title-line">
+            <span class="player-name">{{ station.name }}</span>
+            <span class="live-badge">正在播放</span>
+          </div>
+          <div class="player-meta">
+            <span>{{ station.province }}</span>
+            <span>·</span>
+            <span>国语</span>
+            <span class="signal-mini" :class="{ active: isPlaying }"><i></i><i></i><i></i></span>
+            <span>良好</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-center">
+        <div class="transport-controls">
+          <button
+            class="transport-button"
+            type="button"
+            title="上一个"
+            :disabled="!canNavigate"
+            @click="emit('previous')"
+          >
+            <SkipBack :size="22" :fill="'currentColor'" />
+          </button>
+          <button class="play-button" type="button" @click="togglePlay">
+            <span v-if="isLoading" class="small-spinner"></span>
+            <Pause v-else-if="isPlaying" :size="30" :fill="'currentColor'" />
+            <Play v-else :size="28" :fill="'currentColor'" />
+          </button>
+          <button
+            class="transport-button"
+            type="button"
+            title="下一个"
+            :disabled="!canNavigate"
+            @click="emit('next')"
+          >
+            <SkipForward :size="22" :fill="'currentColor'" />
+          </button>
+        </div>
+
+        <div class="progress-row">
+          <span>{{ elapsedText }}</span>
+          <div class="progress-track">
+            <span class="progress-fill" :style="{ width: `${progressValue}%` }"></span>
+            <span class="progress-thumb" :style="{ left: `${progressValue}%` }"></span>
+          </div>
+          <span>{{ durationText }}</span>
+        </div>
+
+        <div v-if="error" class="error-message">{{ error }}</div>
+      </div>
+
+      <div class="player-actions">
+        <Volume2 :size="20" />
+        <input
+          type="range"
+          v-model.number="volume"
+          min="0"
+          max="100"
+          class="volume-slider"
+          :style="volumeTrackStyle"
+          @input="handleVolumeChange"
+        />
+        <span class="volume-value">{{ volume }}%</span>
+        <button
+          class="plain-button"
+          type="button"
+          :title="collapsed ? '展开' : '收起'"
+          @click="emit('toggle-collapse')"
+        >
+          <ChevronDown v-if="collapsed" :size="22" />
+          <ChevronUp v-else :size="22" />
+        </button>
+        <button class="plain-button" type="button" title="关闭" @click="handleClose">
+          <X :size="20" />
+        </button>
+      </div>
+
+      <div class="mini-player-actions">
+        <button class="mini-play-button" type="button" @click="togglePlay">
+          <span v-if="isLoading" class="small-spinner"></span>
+          <Pause v-else-if="isPlaying" :size="20" :fill="'currentColor'" />
+          <Play v-else :size="19" :fill="'currentColor'" />
+        </button>
+        <button class="plain-button" type="button" title="展开" @click="emit('toggle-collapse')">
+          <ChevronDown :size="21" />
+        </button>
+        <button class="plain-button" type="button" title="关闭" @click="handleClose">
+          <X :size="19" />
+        </button>
+      </div>
     </div>
-  </div>
+  </Transition>
 </template>
 
 <style scoped>
@@ -272,6 +277,10 @@ const handleClose = () => {
   padding: 12px 28px;
   background: var(--surface);
   border-top: 1px solid var(--border);
+  transition:
+    min-height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.28s ease;
 }
 
 .player-collapsed {
@@ -321,6 +330,15 @@ const handleClose = () => {
   overflow: hidden;
   font-size: 1rem;
   font-weight: 850;
+  transition:
+    width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s ease,
+    transform 0.28s ease;
+}
+
+.player.is-playing .station-cover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .station-cover img {
@@ -358,6 +376,17 @@ const handleClose = () => {
   color: var(--accent-strong);
   font-size: 0.76rem;
   font-weight: 760;
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
 }
 
 .player-meta {
@@ -381,6 +410,8 @@ const handleClose = () => {
   width: 4px;
   border-radius: 2px;
   background: var(--accent);
+  transform-origin: bottom center;
+  height: 16px;
 }
 
 .signal-mini i:nth-child(1) {
@@ -393,6 +424,32 @@ const handleClose = () => {
 
 .signal-mini i:nth-child(3) {
   height: 16px;
+}
+
+.signal-mini.active i {
+  animation: eq-bounce 0.9s ease-in-out infinite;
+}
+
+.signal-mini.active i:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.signal-mini.active i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.signal-mini.active i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 .player-center {
@@ -430,6 +487,40 @@ const handleClose = () => {
   border-radius: 50%;
   background: var(--surface-raised);
   box-shadow: 0 3px 8px var(--shadow-soft);
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.2, 0.64, 1),
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.play-button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 14px var(--shadow-soft);
+}
+
+.play-button:active {
+  transform: scale(0.94);
+}
+
+.transport-button,
+.plain-button,
+.mini-play-button {
+  transition:
+    transform 0.16s ease,
+    opacity 0.16s ease,
+    color 0.16s ease;
+}
+
+.transport-button:hover:not(:disabled),
+.plain-button:hover,
+.mini-play-button:hover {
+  transform: scale(1.06);
+}
+
+.transport-button:active:not(:disabled),
+.plain-button:active,
+.mini-play-button:active {
+  transform: scale(0.94);
 }
 
 .mini-player-actions {
@@ -478,6 +569,7 @@ const handleClose = () => {
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: var(--accent);
+  transition: width 0.2s linear;
 }
 
 .progress-thumb {
@@ -489,6 +581,11 @@ const handleClose = () => {
   border-radius: 50%;
   background: var(--surface-raised);
   transform: translate(-50%, -50%);
+  transition: left 0.2s linear;
+}
+
+.player.is-playing .progress-fill {
+  background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, white) 100%);
 }
 
 .player-actions {

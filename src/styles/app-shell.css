@@ -61,6 +61,11 @@ textarea {
   --shadow-soft: rgba(18, 28, 45, 0.05);
   --shadow-modal: rgba(18, 28, 45, 0.22);
   --shadow-panel: rgba(18, 28, 45, 0.16);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --motion-fast: 0.16s;
+  --motion-base: 0.28s;
+  --motion-slow: 0.42s;
   position: relative;
   height: 100vh;
   display: grid;
@@ -69,6 +74,99 @@ textarea {
   overflow: hidden;
   background: var(--app-bg);
   color: var(--text-primary);
+  transition: background-color var(--motion-base) ease, color var(--motion-base) ease;
+}
+
+/* 启动时分区错落入场 */
+.app-shell.boot-in > .app-sidebar,
+.app-shell.boot-in > .app-main,
+.app-shell.boot-in > .player {
+  animation: shell-rise var(--motion-slow) var(--ease-out) both;
+}
+
+.app-shell.boot-in > .app-sidebar {
+  animation-delay: 0.02s;
+}
+
+.app-shell.boot-in > .app-main {
+  animation-delay: 0.08s;
+}
+
+.app-shell.boot-in > .player {
+  animation-delay: 0.16s;
+}
+
+.app-shell.boot-in .content-grid > .station-panel {
+  animation: panel-fade-in var(--motion-slow) var(--ease-out) both;
+  animation-delay: 0.14s;
+}
+
+.app-shell.boot-in .content-grid > .queue-panel {
+  animation: panel-fade-in var(--motion-slow) var(--ease-out) both;
+  animation-delay: 0.2s;
+}
+
+@keyframes shell-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes panel-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes soft-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@keyframes badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes live-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
 }
 
 .app-shell.theme-dark {
@@ -158,6 +256,13 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-raised);
+  transition:
+    border-color var(--motion-base) ease,
+    box-shadow var(--motion-base) ease;
+}
+
+.server-card.status-pulse {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
 }
 
 .server-card-title {
@@ -196,13 +301,29 @@ textarea {
   gap: 12px;
   padding: 0 12px;
   text-align: left;
-  transition: all 0.16s ease;
+  transition:
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-out);
 }
 
-.side-nav-item:hover,
+.side-nav-item:hover {
+  background: var(--accent-softer);
+  color: var(--accent-strong);
+  transform: translateX(2px);
+}
+
 .side-nav-item.active {
   background: var(--accent-softer);
   color: var(--accent-strong);
+}
+
+.side-nav-item:active {
+  transform: translateX(1px) scale(0.99);
+}
+
+.status-pulse :deep(.n-tag) {
+  animation: soft-pulse 2.4s var(--ease-out) infinite;
 }
 
 .nav-icon {
@@ -351,6 +472,10 @@ textarea {
   height: 50px;
 }
 
+.station-data-table :deep(.n-data-table-tr .n-data-table-td) {
+  transition: background-color var(--motion-fast) ease;
+}
+
 .station-data-table :deep(.n-data-table-tr.is-current-row .n-data-table-td) {
   background: var(--accent-row);
 }
@@ -396,6 +521,7 @@ textarea {
   color: var(--accent-strong);
   font-size: 0.72rem;
   font-weight: 760;
+  animation: badge-in var(--motion-base) var(--ease-spring) both, live-glow 2s ease-in-out infinite;
 }
 
 .station-actions-cell {
@@ -416,12 +542,22 @@ textarea {
   cursor: pointer;
   display: inline-grid;
   place-items: center;
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-spring);
 }
 
 .table-icon-button:hover {
   border-color: var(--border);
   background: var(--surface-muted);
   color: var(--text-primary);
+  transform: scale(1.06);
+}
+
+.table-icon-button:active {
+  transform: scale(0.94);
 }
 
 .table-icon-button.primary {
@@ -484,15 +620,22 @@ textarea {
   color: var(--info);
 }
 
-.toast-enter-active,
+.toast-enter-active {
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-spring);
+}
+
 .toast-leave-active {
-  transition: all 0.22s ease;
+  transition:
+    opacity var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
 }
 
 .toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(-12px);
+  transform: translateX(-50%) translateY(-14px) scale(0.96);
 }
 
 .modal-overlay {
@@ -667,7 +810,7 @@ textarea {
 
 .modal-enter-active,
 .modal-leave-active {
-  transition: opacity 0.22s ease;
+  transition: opacity var(--motion-base) ease;
 }
 
 .modal-enter-from,
@@ -677,12 +820,90 @@ textarea {
 
 .modal-enter-active .modal-content,
 .modal-leave-active .modal-content {
-  transition: transform 0.22s ease;
+  transition: transform var(--motion-base) var(--ease-spring);
 }
 
 .modal-enter-from .modal-content,
 .modal-leave-to .modal-content {
-  transform: translateY(10px) scale(0.98);
+  transform: translateY(14px) scale(0.96);
+}
+
+/* 爬取遮罩 */
+.crawl-fade-enter-active,
+.crawl-fade-leave-active {
+  transition: opacity var(--motion-base) ease;
+}
+
+.crawl-fade-enter-active .crawl-modal,
+.crawl-fade-leave-active .crawl-modal {
+  transition: transform var(--motion-base) var(--ease-spring);
+}
+
+.crawl-fade-enter-from,
+.crawl-fade-leave-to {
+  opacity: 0;
+}
+
+.crawl-fade-enter-from .crawl-modal,
+.crawl-fade-leave-to .crawl-modal {
+  transform: translateY(12px) scale(0.97);
+}
+
+/* 播放条滑入 */
+.player-slide-enter-active {
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-spring);
+}
+
+.player-slide-leave-active {
+  transition:
+    opacity var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
+}
+
+.player-slide-enter-from,
+.player-slide-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+/* 安装队列列表项 */
+.queue-list-move,
+.queue-list-enter-active,
+.queue-list-leave-active {
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+}
+
+.queue-list-enter-from {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.queue-list-leave-to {
+  opacity: 0;
+  transform: translateX(-8px) scale(0.98);
+}
+
+.queue-list-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell,
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media (max-width: 1280px) {

@@ -125,7 +125,12 @@ const serverText = computed(() => (props.status.running ? '运行中' : '已停�
         </div>
 
         <NScrollbar class="queue-scroll">
-          <div v-if="visibleStations.length > 0" class="queue-list">
+          <TransitionGroup
+            v-if="visibleStations.length > 0"
+            name="queue-list"
+            tag="div"
+            class="queue-list"
+          >
             <div v-for="station in visibleStations" :key="station.id" class="queue-item">
               <GripVertical :size="17" class="drag-icon" />
               <div class="queue-item-main">
@@ -136,7 +141,7 @@ const serverText = computed(() => (props.status.running ? '运行中' : '已停�
                 <X :size="18" />
               </button>
             </div>
-          </div>
+          </TransitionGroup>
           <NEmpty v-else description="还没有选择电台" size="small" class="queue-empty" />
         </NScrollbar>
 
@@ -292,6 +297,19 @@ const serverText = computed(() => (props.status.running ? '运行中' : '已停�
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
+  animation: connection-dot 1.8s ease-in-out infinite;
+}
+
+@keyframes connection-dot {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
 }
 
 .install-section {
@@ -327,6 +345,7 @@ const serverText = computed(() => (props.status.running ? '运行中' : '已停�
 }
 
 .queue-list {
+  position: relative;
   display: flex;
   flex-direction: column;
 }
@@ -339,10 +358,15 @@ const serverText = computed(() => (props.status.running ? '运行中' : '已停�
   padding: 8px;
   border-top: 1px solid var(--border);
   background: var(--surface-soft);
+  transition: background-color 0.16s ease;
 }
 
 .queue-item:first-child {
   border-top: 0;
+}
+
+.queue-item:hover {
+  background: var(--accent-softer);
 }
 
 .drag-icon {
@@ -383,11 +407,19 @@ const serverText = computed(() => (props.status.running ? '运行中' : '已停�
   color: var(--text-secondary);
   cursor: pointer;
   flex: 0 0 auto;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s cubic-bezier(0.34, 1.2, 0.64, 1);
 }
 
 .remove-button:hover {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.remove-button:active {
+  transform: scale(0.9);
 }
 
 .queue-empty {

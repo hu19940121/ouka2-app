@@ -42,7 +42,7 @@ const serverStatusText = computed(() => (props.serverRunning ? '运行中' : '�
       </div>
     </div>
 
-    <div class="server-card">
+    <div :class="['server-card', { 'status-pulse': serverRunning }]">
       <div class="server-card-title">
         <span>本地服务器</span>
         <NTag :type="serverStatusType" round size="small">{{ serverStatusText }}</NTag>

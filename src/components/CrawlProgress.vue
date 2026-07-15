@@ -138,10 +138,27 @@ const percentage = computed(() => {
 }
 
 .progress-fill {
+  position: relative;
   height: 100%;
-  background: var(--accent);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 75%, white) 50%,
+    var(--accent) 100%
+  );
+  background-size: 200% 100%;
   border-radius: inherit;
-  transition: width 0.3s ease;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: progress-shimmer 1.4s linear infinite;
+}
+
+@keyframes progress-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
 }
 
 .stats {

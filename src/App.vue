@@ -43,8 +43,10 @@ const showLogPanel = ref(false)
 const showSettingsDialog = ref(false)
 const showAboutDialog = ref(false)
 const isPlayerCollapsed = ref(false)
+const bootIn = ref(true)
 
 let statusPollTimer: ReturnType<typeof setInterval> | null = null
+let bootTimer: ReturnType<typeof setTimeout> | null = null
 
 const provinceOptions = computed(() => [
   { label: '全部地区', value: '' },
@@ -273,6 +275,12 @@ const handleDeleteStation = async (station: Station) => {
 }
 
 onMounted(async () => {
+  // 入场动画只播一次，结束后去掉 class 避免后续布局抖动
+  bootTimer = setTimeout(() => {
+    bootIn.value = false
+    bootTimer = null
+  }, 700)
+
   await store.initDiagnosticLogs()
   await store.checkFfmpeg()
   await store.loadStations()
@@ -305,6 +313,10 @@ onUnmounted(() => {
     clearInterval(statusPollTimer)
     statusPollTimer = null
   }
+  if (bootTimer) {
+    clearTimeout(bootTimer)
+    bootTimer = null
+  }
 })
 </script>
 
@@ -314,7 +326,7 @@ onUnmounted(() => {
     :theme="currentNaiveTheme"
     :theme-overrides="naiveThemeOverrides"
   >
-    <div :class="['app-shell', { 'theme-dark': isDarkTheme }]">
+    <div :class="['app-shell', { 'theme-dark': isDarkTheme, 'boot-in': bootIn }]">
       <AppSidebar
         :app-version="appVersion"
         :server-running="store.serverStatus.running"
@@ -402,10 +414,12 @@ onUnmounted(() => {
         @clear="store.clearDiagnosticLogs()"
       />
 
-      <CrawlProgress
-        v-if="store.isCrawling && store.crawlProgress"
-        :progress="store.crawlProgress"
-      />
+      <Transition name="crawl-fade">
+        <CrawlProgress
+          v-if="store.isCrawling && store.crawlProgress"
+          :progress="store.crawlProgress"
+        />
+      </Transition>
 
       <InstallStationsDialog
         :visible="showInstallDialog"
