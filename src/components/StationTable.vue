@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h } from 'vue'
 import { NCheckbox, NDataTable, NTag, type DataTableColumns } from 'naive-ui'
-import { Copy, Play, RadioTower, Trash2 } from 'lucide-vue-next'
+import { Copy, Pause, Play, RadioTower, Trash2 } from 'lucide-vue-next'
 import type { Station } from '../types'
 
 const props = defineProps<{
@@ -10,6 +10,8 @@ const props = defineProps<{
   selectedStationCount: number
   totalStationCount: number
   currentStationId: string | null
+  /** 底部播放器是否正在出声 */
+  isPlaying: boolean
   serverRunning: boolean
   isLoading: boolean
 }>()
@@ -18,6 +20,7 @@ const emit = defineEmits<{
   toggle: [station: Station]
   'toggle-all': []
   play: [station: Station]
+  pause: [station: Station]
   copy: [station: Station]
   delete: [station: Station]
 }>()
@@ -33,6 +36,11 @@ const someFilteredSelected = computed(() =>
 )
 
 const isStationSelected = (station: Station) => selectedStationIdSet.value.has(station.id)
+
+const isCurrentPlaying = (station: Station) =>
+  props.currentStationId === station.id && props.isPlaying
+
+const isCurrentStation = (station: Station) => props.currentStationId === station.id
 
 const stationTableColumns = computed<DataTableColumns<Station>>(() => [
   {
@@ -57,12 +65,14 @@ const stationTableColumns = computed<DataTableColumns<Station>>(() => [
     render: (station) => h('div', { class: 'station-name-cell' }, [
       h('div', { class: 'station-title-line' }, [
         h('span', { class: 'station-title' }, station.name),
-        props.currentStationId === station.id
+        isCurrentPlaying(station)
           ? h('span', { class: 'playing-badge' }, [
               h(RadioTower, { size: 14 }),
               '正在播放',
             ])
-          : null,
+          : isCurrentStation(station)
+            ? h('span', { class: 'playing-badge is-paused' }, '已暂停')
+            : null,
       ]),
       h(
         'div',
@@ -82,29 +92,48 @@ const stationTableColumns = computed<DataTableColumns<Station>>(() => [
     key: 'actions',
     width: 92,
     align: 'right',
-    render: (station) => h('div', { class: 'station-actions-cell' }, [
-      h('button', {
-        class: 'table-icon-button primary',
-        type: 'button',
-        disabled: !props.serverRunning,
-        title: props.serverRunning ? '播放' : '请先启动服务器',
-        onClick: () => emit('play', station),
-      }, h(Play, { size: 16, fill: 'currentColor' })),
-      h('button', {
-        class: 'table-icon-button',
-        type: 'button',
-        title: '复制地址',
-        onClick: () => emit('copy', station),
-      }, h(Copy, { size: 17 })),
-      station.is_custom
-        ? h('button', {
-            class: 'table-icon-button danger',
-            type: 'button',
-            title: '删除自定义电台',
-            onClick: () => emit('delete', station),
-          }, h(Trash2, { size: 16 }))
-        : null,
-    ]),
+    render: (station) => {
+      const playing = isCurrentPlaying(station)
+      const playTitle = !props.serverRunning
+        ? '请先启动服务器'
+        : playing
+          ? '暂停'
+          : isCurrentStation(station)
+            ? '继续播放'
+            : '播放'
+
+      return h('div', { class: 'station-actions-cell' }, [
+        h('button', {
+          class: ['table-icon-button', 'primary', { 'is-playing': playing }],
+          type: 'button',
+          disabled: !props.serverRunning,
+          title: playTitle,
+          onClick: () => {
+            if (playing) {
+              emit('pause', station)
+            } else {
+              emit('play', station)
+            }
+          },
+        }, playing
+          ? h(Pause, { size: 16, fill: 'currentColor' })
+          : h(Play, { size: 16, fill: 'currentColor' })),
+        h('button', {
+          class: 'table-icon-button',
+          type: 'button',
+          title: '复制地址',
+          onClick: () => emit('copy', station),
+        }, h(Copy, { size: 17 })),
+        station.is_custom
+          ? h('button', {
+              class: 'table-icon-button danger',
+              type: 'button',
+              title: '删除自定义电台',
+              onClick: () => emit('delete', station),
+            }, h(Trash2, { size: 16 }))
+          : null,
+      ])
+    },
   },
 ])
 </script>

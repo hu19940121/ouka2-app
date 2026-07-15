@@ -524,6 +524,18 @@ textarea {
   animation: badge-in var(--motion-base) var(--ease-spring) both, live-glow 2s ease-in-out infinite;
 }
 
+.playing-badge.is-paused {
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  animation: badge-in var(--motion-base) var(--ease-spring) both;
+}
+
+.table-icon-button.primary.is-playing {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 .station-actions-cell {
   display: inline-flex;
   align-items: center;

@@ -35,6 +35,12 @@ const { toast, showToast } = useToast()
 
 const currentStation = ref<Station | null>(null)
 const playerKey = ref(0)
+const isPlayerPlaying = ref(false)
+const playerRef = ref<{
+  togglePlay: () => void
+  pause: () => void
+  resume: () => Promise<void>
+} | null>(null)
 const showCustomDialog = ref(false)
 const isAddingCustom = ref(false)
 const showInstallDialog = ref(false)
@@ -123,15 +129,34 @@ const handlePlay = async (station: Station) => {
 
   isPlayerCollapsed.value = false
 
+  // 同一电台：暂停中则继续播放，避免整条流重建
+  if (currentStation.value?.id === station.id) {
+    if (!isPlayerPlaying.value) {
+      await playerRef.value?.resume()
+    }
+    return
+  }
+
   if (currentStation.value) {
     currentStation.value = null
+    isPlayerPlaying.value = false
     playerKey.value++
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
 
   await store.stopActiveStreams()
+  isPlayerPlaying.value = false
   playerKey.value++
   currentStation.value = station
+}
+
+const handlePauseStation = (station: Station) => {
+  if (currentStation.value?.id !== station.id) return
+  playerRef.value?.pause()
+}
+
+const handlePlayerPlayingChange = (playing: boolean) => {
+  isPlayerPlaying.value = playing
 }
 
 const handlePlayAdjacent = async (direction: -1 | 1) => {
@@ -157,6 +182,7 @@ const handleCopyStationUrl = async (station: Station) => {
 
 const handleClosePlayer = async () => {
   currentStation.value = null
+  isPlayerPlaying.value = false
   isPlayerCollapsed.value = false
   playerKey.value++
   await store.stopActiveStreams()
@@ -176,6 +202,7 @@ const handleStartServer = async (options?: { silent?: boolean }) => {
 
 const handleStopServer = async () => {
   currentStation.value = null
+  isPlayerPlaying.value = false
   playerKey.value++
   await store.stopServer()
   showToast('服务器已停止', 'info')
@@ -363,11 +390,13 @@ onUnmounted(() => {
             :selected-station-count="store.selectedStationCount"
             :total-station-count="store.allStations.length"
             :current-station-id="currentStation?.id ?? null"
+            :is-playing="isPlayerPlaying"
             :server-running="store.serverStatus.running"
             :is-loading="store.isLoading"
             @toggle="handleToggleStationSelection"
             @toggle-all="handleToggleAllFiltered"
             @play="handlePlay"
+            @pause="handlePauseStation"
             @copy="handleCopyStationUrl"
             @delete="handleDeleteStation"
           />
@@ -395,6 +424,7 @@ onUnmounted(() => {
       </div>
 
       <AudioPlayer
+        ref="playerRef"
         :key="playerKey"
         :station="currentStation"
         :stream-url="currentStreamUrl"
@@ -405,6 +435,7 @@ onUnmounted(() => {
         @next="handlePlayAdjacent(1)"
         @toggle-collapse="isPlayerCollapsed = !isPlayerCollapsed"
         @close="handleClosePlayer"
+        @playing-change="handlePlayerPlayingChange"
       />
 
       <LogPanel

@@ -16,6 +16,7 @@ const emit = defineEmits<{
   previous: []
   next: []
   'toggle-collapse': []
+  'playing-change': [playing: boolean]
 }>()
 
 const audioRef = ref<HTMLAudioElement | null>(null)
@@ -53,13 +54,19 @@ const volumeTrackStyle = computed(() => ({
   background: `linear-gradient(90deg, var(--accent) 0%, var(--accent) ${volume.value}%, var(--border) ${volume.value}%, var(--border) 100%)`,
 }))
 
+const setPlaying = (playing: boolean) => {
+  if (isPlaying.value === playing) return
+  isPlaying.value = playing
+  emit('playing-change', playing)
+}
+
 const resetAudioElement = () => {
   if (!audioRef.value) return
 
   audioRef.value.pause()
   audioRef.value.removeAttribute('src')
   audioRef.value.load()
-  isPlaying.value = false
+  setPlaying(false)
   currentTime.value = 0
   duration.value = 0
 }
@@ -68,16 +75,6 @@ const getPlaybackUrl = () => {
   const separator = props.streamUrl.includes('?') ? '&' : '?'
   return `${props.streamUrl}${separator}t=${Date.now()}`
 }
-
-onMounted(() => {
-  if (props.station && props.streamUrl && audioRef.value) {
-    startPlayback()
-  }
-})
-
-onUnmounted(() => {
-  resetAudioElement()
-})
 
 const startPlayback = async () => {
   if (!audioRef.value || !props.streamUrl) return
@@ -97,27 +94,65 @@ const startPlayback = async () => {
   }
 }
 
+const pause = () => {
+  audioRef.value?.pause()
+}
+
+const resume = async () => {
+  if (!audioRef.value) return
+  try {
+    // 直播流暂停后 src 可能已失效，无 src 时重新拉流
+    if (!audioRef.value.src && props.streamUrl) {
+      await startPlayback()
+      return
+    }
+    await audioRef.value.play()
+  } catch (e: any) {
+    // 直播恢复失败时重新拉流
+    if (props.streamUrl) {
+      await startPlayback()
+      return
+    }
+    error.value = '播放失败: ' + e.message
+  }
+}
+
 const togglePlay = () => {
   if (!audioRef.value) return
 
   if (isPlaying.value) {
-    audioRef.value.pause()
+    pause()
   } else {
-    audioRef.value.play().catch((e) => {
-      error.value = '播放失败: ' + e.message
-    })
+    void resume()
   }
 }
 
 const handlePlay = () => {
-  isPlaying.value = true
+  setPlaying(true)
   isLoading.value = false
   error.value = null
 }
 
 const handlePause = () => {
-  isPlaying.value = false
+  setPlaying(false)
 }
+
+defineExpose({
+  togglePlay,
+  pause,
+  resume,
+  isPlaying,
+})
+
+onMounted(() => {
+  if (props.station && props.streamUrl && audioRef.value) {
+    startPlayback()
+  }
+})
+
+onUnmounted(() => {
+  resetAudioElement()
+})
 
 const handleError = () => {
   isLoading.value = false
