@@ -46,3 +46,19 @@ export interface InstallSelectionState {
     stationIds: string[]
     hasSavedSelection: boolean
 }
+
+// 安装到欧卡2的结果
+export interface InstallResult {
+    path: string
+    backupPath?: string | null
+    port: number
+}
+
+// 已安装 SII 与当前服务器端口对照
+export interface PortMatchStatus {
+    hasInstall: boolean
+    installedPort?: number | null
+    currentPort: number
+    serverRunning: boolean
+    matches: boolean
+}

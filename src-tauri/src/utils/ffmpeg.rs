@@ -1,8 +1,11 @@
 //! FFmpeg 工具模块
 
-use std::path::PathBuf;
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::Duration;
 use tauri::Manager;
+use tokio::io::AsyncReadExt;
+use tokio::process::Command as TokioCommand;
 
 /// FFmpeg 管理器
 pub struct FFmpegManager;
@@ -81,6 +84,124 @@ impl FFmpegManager {
                 }
             })
     }
+
+    /// 校验流地址格式：仅允许 http / https
+    pub fn validate_stream_url(url: &str) -> Result<(), String> {
+        let url = url.trim();
+        if url.is_empty() {
+            return Err("流地址不能为空".to_string());
+        }
+        if url.chars().any(|c| c.is_whitespace()) {
+            return Err("流地址不能包含空白字符".to_string());
+        }
+
+        let lower = url.to_ascii_lowercase();
+        if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+            return Err("流地址必须以 http:// 或 https:// 开头".to_string());
+        }
+
+        // 粗略拒绝明显无效的主机部分
+        let without_scheme = if let Some(rest) = lower.strip_prefix("https://") {
+            rest
+        } else {
+            lower.trim_start_matches("http://")
+        };
+        if without_scheme.is_empty() || without_scheme.starts_with('/') {
+            return Err("流地址格式无效，请检查主机名".to_string());
+        }
+
+        Ok(())
+    }
+
+    /// 用 FFmpeg 探测流是否可打开（短超时采样）
+    pub async fn probe_stream_url(ffmpeg_path: &Path, stream_url: &str) -> Result<(), String> {
+        Self::validate_stream_url(stream_url)?;
+
+        let mut cmd = TokioCommand::new(ffmpeg_path);
+        cmd.args([
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-reconnect",
+            "1",
+            "-reconnect_streamed",
+            "1",
+            "-reconnect_delay_max",
+            "3",
+            "-rw_timeout",
+            "8000000",
+            "-i",
+            stream_url.trim(),
+            "-t",
+            "2",
+            "-vn",
+            "-f",
+            "null",
+            "-",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+
+        #[cfg(target_os = "windows")]
+        {
+            #[allow(unused_imports)]
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x08000000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("无法启动 FFmpeg 探测: {}", e))?;
+
+        let stderr = child.stderr.take();
+        let wait_result = tokio::time::timeout(Duration::from_secs(12), child.wait()).await;
+
+        match wait_result {
+            Ok(Ok(status)) if status.success() => Ok(()),
+            Ok(Ok(status)) => {
+                let detail = read_stderr_preview(stderr).await;
+                let code = status.code().unwrap_or(-1);
+                if detail.is_empty() {
+                    Err(format!(
+                        "流地址无法播放（FFmpeg 退出码 {}），请确认链接可访问且为 FFmpeg 支持的格式",
+                        code
+                    ))
+                } else {
+                    Err(format!("流地址无法播放: {}", detail))
+                }
+            }
+            Ok(Err(e)) => Err(format!("FFmpeg 探测失败: {}", e)),
+            Err(_) => {
+                let _ = child.kill().await;
+                let _ = child.wait().await;
+                Err("流地址探测超时，请检查网络或链接是否可达".to_string())
+            }
+        }
+    }
+}
+
+async fn read_stderr_preview(
+    stderr: Option<impl tokio::io::AsyncRead + Unpin>,
+) -> String {
+    let Some(mut stderr) = stderr else {
+        return String::new();
+    };
+
+    let mut buf = Vec::new();
+    let _ = tokio::time::timeout(Duration::from_millis(500), stderr.read_to_end(&mut buf)).await;
+    String::from_utf8_lossy(&buf)
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .take(3)
+        .collect::<Vec<_>>()
+        .join("；")
+        .chars()
+        .take(280)
+        .collect()
 }
 
 /// 检查 FFmpeg 是否可用

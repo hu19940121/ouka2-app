@@ -8,6 +8,8 @@ import type {
     CrawlProgress,
     ProvinceStats,
     InstallSelectionState,
+    InstallResult,
+    PortMatchStatus,
     DiagnosticLogEntry,
 } from '../types'
 
@@ -208,12 +210,19 @@ export const useRadioStore = defineStore('radio', () => {
         return await invoke<string>('generate_sii')
     }
 
-    // 安装到欧卡2
-    const installToEts2 = async (stationIds: string[] = selectedStationIds.value): Promise<string> => {
+    // 安装到欧卡2（覆盖前会备份 live_streams.sii）
+    const installToEts2 = async (
+        stationIds: string[] = selectedStationIds.value
+    ): Promise<InstallResult> => {
         const sanitizedIds = sanitizeStationIds(stationIds)
-        return await invoke<string>('install_sii_to_ets2_with_selection', {
+        return await invoke<InstallResult>('install_sii_to_ets2_with_selection', {
             stationIds: sanitizedIds,
         })
+    }
+
+    // 检查游戏内已安装配置的端口是否与当前服务器一致
+    const checkInstallPortMatch = async (): Promise<PortMatchStatus> => {
+        return await invoke<PortMatchStatus>('check_install_port_match')
     }
 
     // 获取欧卡2路径
@@ -361,6 +370,7 @@ export const useRadioStore = defineStore('radio', () => {
         clearDiagnosticLogs,
         generateSii,
         installToEts2,
+        checkInstallPortMatch,
         getEts2Paths,
         checkFfmpeg,
         getProvinceStats,

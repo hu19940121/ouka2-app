@@ -11,6 +11,12 @@ pub struct SiiGenerator {
     server_port: u16,
 }
 
+/// 安装结果：目标路径与可选备份路径
+pub struct InstallOutcome {
+    pub path: PathBuf,
+    pub backup_path: Option<PathBuf>,
+}
+
 impl SiiGenerator {
     /// 创建新的生成器
     pub fn new(host: &str, port: u16) -> Self {
@@ -74,8 +80,8 @@ live_stream_def : .live_streams {{
         Ok(())
     }
 
-    /// 自动安装到欧卡2目录
-    pub fn install_to_ets2(&self, content: &str) -> anyhow::Result<PathBuf> {
+    /// 自动安装到欧卡2目录（覆盖前备份已有 live_streams.sii）
+    pub fn install_to_ets2(&self, content: &str) -> anyhow::Result<InstallOutcome> {
         let ets2_paths = Self::detect_ets2_paths();
 
         if ets2_paths.is_empty() {
@@ -84,9 +90,55 @@ live_stream_def : .live_streams {{
 
         // 使用第一个找到的路径
         let target_path = ets2_paths[0].join("live_streams.sii");
+        let backup_path = Self::backup_existing_sii(&target_path)?;
         self.save_to_file(content, &target_path)?;
 
-        Ok(target_path)
+        Ok(InstallOutcome {
+            path: target_path,
+            backup_path,
+        })
+    }
+
+    /// 覆盖前将已有配置备份为 live_streams.sii.bak
+    fn backup_existing_sii(target_path: &Path) -> anyhow::Result<Option<PathBuf>> {
+        if !target_path.exists() {
+            return Ok(None);
+        }
+
+        let backup_path = target_path.with_extension("sii.bak");
+        std::fs::copy(target_path, &backup_path)?;
+        log::info!("已备份原 SII: {:?}", backup_path);
+        Ok(Some(backup_path))
+    }
+
+    /// 从已安装的 live_streams.sii 中解析本地流端口
+    pub fn read_installed_stream_port() -> Option<u16> {
+        let ets2_paths = Self::detect_ets2_paths();
+        let path = ets2_paths.first()?.join("live_streams.sii");
+        if !path.exists() {
+            return None;
+        }
+
+        let content = std::fs::read_to_string(&path).ok()?;
+        // 匹配 http://127.0.0.1:PORT/ 或 http://localhost:PORT/
+        for token in content.split(|c: char| c == '"' || c == '|' || c.is_whitespace()) {
+            if let Some(port) = Self::parse_local_stream_port(token) {
+                return Some(port);
+            }
+        }
+        None
+    }
+
+    fn parse_local_stream_port(token: &str) -> Option<u16> {
+        let lower = token.to_ascii_lowercase();
+        let rest = lower
+            .strip_prefix("http://127.0.0.1:")
+            .or_else(|| lower.strip_prefix("http://localhost:"))?;
+        let port_str: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if port_str.is_empty() {
+            return None;
+        }
+        port_str.parse().ok()
     }
 
     /// 检测欧卡2文档目录

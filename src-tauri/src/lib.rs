@@ -116,6 +116,7 @@ pub fn run() {
             generate_sii_with_selection,
             install_sii_to_ets2,
             install_sii_to_ets2_with_selection,
+            check_install_port_match,
             get_ets2_paths,
             get_app_data_dir,
             load_install_selection,

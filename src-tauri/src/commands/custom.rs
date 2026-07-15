@@ -7,6 +7,7 @@ use tokio::sync::Mutex;
 
 use super::config::{load_install_selection_from_file, save_install_selection_to_file};
 use crate::radio::Station;
+use crate::utils::FFmpegManager;
 use crate::AppState;
 
 /// 自定义电台数据文件名
@@ -51,6 +52,29 @@ fn save_custom_stations_to_file(
     Ok(())
 }
 
+/// 校验名称并探测流地址（探测时不持有 AppState 锁）
+async fn validate_and_probe_stream(
+    name: &str,
+    url: &str,
+    state: &State<'_, Arc<Mutex<AppState>>>,
+) -> Result<(String, String), String> {
+    let name = name.trim();
+    let url = url.trim();
+
+    if name.is_empty() {
+        return Err("电台名称不能为空".to_string());
+    }
+    FFmpegManager::validate_stream_url(url)?;
+
+    let ffmpeg_path = {
+        let state = state.lock().await;
+        state.server.state().ffmpeg_path.clone()
+    };
+
+    FFmpegManager::probe_stream_url(&ffmpeg_path, url).await?;
+    Ok((name.to_string(), url.to_string()))
+}
+
 /// 加载自定义电台列表
 #[tauri::command]
 pub async fn load_custom_stations(
@@ -78,12 +102,7 @@ pub async fn add_custom_station(
     url: String,
     state: State<'_, Arc<Mutex<AppState>>>,
 ) -> Result<Station, String> {
-    if name.trim().is_empty() {
-        return Err("电台名称不能为空".to_string());
-    }
-    if url.trim().is_empty() {
-        return Err("流地址不能为空".to_string());
-    }
+    let (name, url) = validate_and_probe_stream(&name, &url, &state).await?;
 
     let state = state.lock().await;
     let data_dir = state.crawler.data_dir().clone();
@@ -99,11 +118,11 @@ pub async fn add_custom_station(
 
     let station = Station {
         id: id.clone(),
-        name: name.trim().to_string(),
-        subtitle: format!("自定义电台 · {}", url.trim()),
+        name: name.clone(),
+        subtitle: format!("自定义电台 · {}", url),
         image: String::new(),
         province: "自定义".to_string(),
-        play_url_low: Some(url.trim().to_string()),
+        play_url_low: Some(url),
         mp3_play_url_low: None,
         mp3_play_url_high: None,
         is_custom: true,
@@ -173,12 +192,7 @@ pub async fn update_custom_station(
     url: String,
     state: State<'_, Arc<Mutex<AppState>>>,
 ) -> Result<Station, String> {
-    if name.trim().is_empty() {
-        return Err("电台名称不能为空".to_string());
-    }
-    if url.trim().is_empty() {
-        return Err("流地址不能为空".to_string());
-    }
+    let (name, url) = validate_and_probe_stream(&name, &url, &state).await?;
 
     let state = state.lock().await;
     let data_dir = state.crawler.data_dir().clone();
@@ -189,9 +203,9 @@ pub async fn update_custom_station(
         .find(|s| s.id == id)
         .ok_or("未找到该自定义电台")?;
 
-    station.name = name.trim().to_string();
-    station.subtitle = format!("自定义电台 · {}", url.trim());
-    station.play_url_low = Some(url.trim().to_string());
+    station.name = name;
+    station.subtitle = format!("自定义电台 · {}", url);
+    station.play_url_low = Some(url);
 
     let updated = station.clone();
     save_custom_stations_to_file(&data_dir, &custom_stations)?;

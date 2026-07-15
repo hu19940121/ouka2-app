@@ -20,6 +20,31 @@ pub struct InstallSelectionState {
     pub has_saved_selection: bool,
 }
 
+/// 安装到欧卡2的结果
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallResult {
+    pub path: String,
+    pub backup_path: Option<String>,
+    pub port: u16,
+}
+
+/// 已安装 SII 与当前服务器端口对照
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PortMatchStatus {
+    /// 是否已找到 live_streams.sii
+    pub has_install: bool,
+    /// 文件中解析到的端口（可能为空）
+    pub installed_port: Option<u16>,
+    /// 当前本地服务器端口
+    pub current_port: u16,
+    /// 服务器是否在运行
+    pub server_running: bool,
+    /// 是否端口一致（无安装文件时视为 true）
+    pub matches: bool,
+}
+
 /// 合并自定义电台到电台列表
 async fn get_all_stations(state: &AppState) -> Vec<crate::radio::Station> {
     let mut stations = state.crawler.get_stations().await;
@@ -74,6 +99,19 @@ fn filter_stations_by_ids(
     }
 
     filtered
+}
+
+fn install_result_from_outcome(
+    outcome: crate::radio::InstallOutcome,
+    port: u16,
+) -> InstallResult {
+    InstallResult {
+        path: outcome.path.to_string_lossy().to_string(),
+        backup_path: outcome
+            .backup_path
+            .map(|p| p.to_string_lossy().to_string()),
+        port,
+    }
 }
 
 /// 生成 SII 配置文件
@@ -131,7 +169,9 @@ pub async fn generate_sii_with_selection(
 
 /// 安装 SII 到欧卡2目录
 #[tauri::command]
-pub async fn install_sii_to_ets2(state: State<'_, Arc<Mutex<AppState>>>) -> Result<String, String> {
+pub async fn install_sii_to_ets2(
+    state: State<'_, Arc<Mutex<AppState>>>,
+) -> Result<InstallResult, String> {
     let state = state.lock().await;
 
     let stations = get_all_stations(&state).await;
@@ -143,11 +183,11 @@ pub async fn install_sii_to_ets2(state: State<'_, Arc<Mutex<AppState>>>) -> Resu
     let generator = SiiGenerator::new("127.0.0.1", port);
     let content = generator.generate(&stations);
 
-    let path = generator
+    let outcome = generator
         .install_to_ets2(&content)
         .map_err(|e| e.to_string())?;
 
-    Ok(path.to_string_lossy().to_string())
+    Ok(install_result_from_outcome(outcome, port))
 }
 
 /// 安装选中电台到欧卡2目录
@@ -155,7 +195,7 @@ pub async fn install_sii_to_ets2(state: State<'_, Arc<Mutex<AppState>>>) -> Resu
 pub async fn install_sii_to_ets2_with_selection(
     station_ids: Vec<String>,
     state: State<'_, Arc<Mutex<AppState>>>,
-) -> Result<String, String> {
+) -> Result<InstallResult, String> {
     let state = state.lock().await;
 
     let stations = get_all_stations(&state).await;
@@ -172,11 +212,39 @@ pub async fn install_sii_to_ets2_with_selection(
     let generator = SiiGenerator::new("127.0.0.1", port);
     let content = generator.generate(&selected_stations);
 
-    let path = generator
+    let outcome = generator
         .install_to_ets2(&content)
         .map_err(|e| e.to_string())?;
 
-    Ok(path.to_string_lossy().to_string())
+    Ok(install_result_from_outcome(outcome, port))
+}
+
+/// 检查已安装 SII 中的端口是否与当前服务器一致
+#[tauri::command]
+pub async fn check_install_port_match(
+    state: State<'_, Arc<Mutex<AppState>>>,
+) -> Result<PortMatchStatus, String> {
+    let state = state.lock().await;
+    let current_port = *state.server.state().port.read().await;
+    let server_running = state.server.is_running();
+    let installed_port = SiiGenerator::read_installed_stream_port();
+    let has_install = SiiGenerator::detect_ets2_paths()
+        .first()
+        .map(|p| p.join("live_streams.sii").exists())
+        .unwrap_or(false);
+
+    let matches = match installed_port {
+        Some(port) => port == current_port,
+        None => true,
+    };
+
+    Ok(PortMatchStatus {
+        has_install,
+        installed_port,
+        current_port,
+        server_running,
+        matches,
+    })
 }
 
 /// 获取欧卡2文档目录

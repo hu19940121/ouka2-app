@@ -8,5 +8,5 @@ pub mod stream;
 
 pub use crawler::{get_province_stats, Crawler};
 pub use models::*;
-pub use sii::SiiGenerator;
+pub use sii::{InstallOutcome, SiiGenerator};
 pub use stream::StreamServer;
